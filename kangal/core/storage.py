@@ -27,7 +27,7 @@ def already_logged(conn, file_name):
 
 def archive(apk_path, archive_dir, is_malware):
     """Copy the APK into archive/malware or archive/benign according to the
-    VirusTotal verdict; the archive is a labelled pool for retraining."""
+    VirusTotal verdict; the archive is a labeled pool for retraining."""
     target_dir = Path(archive_dir) / ("malware" if is_malware else "benign")
     target_dir.mkdir(parents=True, exist_ok=True)
     target = target_dir / Path(apk_path).name
