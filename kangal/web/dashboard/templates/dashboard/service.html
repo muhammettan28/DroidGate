@@ -1,0 +1,52 @@
+{% extends "dashboard/base.html" %}
+
+{% block content %}
+<div class="inner">
+    <baslik><span>Service</span></baslik>
+    <icerik>
+        <setting-group>
+            <group-title>Service</group-title>
+            <satir>
+                <etiket>
+                    <div>{{ service_name }}</div>
+                    <div>
+                        {% if service_status == 'active' %}
+                        <button data-action="stop" class="green small circle"><i class="ph ph-play"></i></button>
+                        {% else %}
+                        <button data-action="start" class="red small circle"><i class="ph ph-stop"></i></button>
+                        {% endif %}
+                    </div>
+                </etiket>
+                <alan>{{ service_status }}</alan>
+            </satir>
+            <satir>
+                <etiket>Intake directory</etiket>
+                <alan>{{ watch_dir }}</alan>
+            </satir>
+        </setting-group>
+        <setting-group>
+            <group-title>Decision rule</group-title>
+            <satir>
+                <etiket>Fusion</etiket>
+                <alan>p<sub>e</sub> = 0.5 p<sub>s</sub> + 0.5 p<sub>v</sub>, malware if p<sub>e</sub> &ge; 0.5</alan>
+            </satir>
+            <satir>
+                <etiket>Static branch failure</etiket>
+                <alan>p<sub>s</sub> = 1 (fail-closed)</alan>
+            </satir>
+        </setting-group>
+    </icerik>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.querySelectorAll("button[data-action]").forEach(button => {
+        button.addEventListener("click", () => {
+            postJSON("/api/service/", {action: button.dataset.action})
+                .then(() => location.reload())
+                .catch(err => alert("Service command failed", String(err)));
+        });
+    });
+</script>
+{% endblock %}

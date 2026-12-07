@@ -1,0 +1,14 @@
+# realtime/realtime_analysis.ipynb
+numpy>=1.26
+pandas>=2.0
+matplotlib>=3.8
+jupyter>=1.0
+psycopg[binary]>=3.1     # export_log.py only
+python-dotenv>=1.0       # export_log.py only
+
+# offline_visualization/*.ipynb (run with TensorFlow 2.18 on GPU)
+tensorflow>=2.18
+scikit-learn>=1.4
+seaborn>=0.13
+opencv-python>=4.9
+tqdm>=4.66

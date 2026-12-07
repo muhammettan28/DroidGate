@@ -1,0 +1,77 @@
+{% extends "dashboard/base.html" %}
+
+{% block head %}
+<style>
+.report-row { display: flex; gap: 10px; margin-bottom: 10px; }
+.panel { background-color: #1a1a1a; border-radius: var(--radius); padding: 20px; box-sizing: border-box; }
+.panel.left { flex: 0 0 35%; }
+.panel.right { flex: 1; }
+.panel h2 { margin-top: 0; text-align: center; color: #fff; }
+.panel table { width: 100%; border-collapse: collapse; color: #fff; }
+.panel th, .panel td { padding: 8px 12px; border: 1px solid #333; text-align: left; }
+.panel th { background-color: #2c2c2c; }
+#dailyChart { max-height: 360px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="inner">
+    <baslik><span>Report</span><span>proxy label: VT &ge; {{ vt_threshold }}</span></baslik>
+    <div class="report-row">
+        <div class="panel left">
+            <h2>Agreement with VirusTotal</h2>
+            <canvas id="agreementChart"></canvas>
+        </div>
+        <div class="panel right">
+            <h2>Latest disagreements</h2>
+            <table>
+                <thead><tr><th>File</th><th>Decision</th><th>VT engines</th><th>p<sub>e</sub></th></tr></thead>
+                <tbody>
+                    {% for name, label, vt, p_e in disagreements %}
+                    <tr>
+                        <td>{{ name }}</td>
+                        <td>{% if label %}Malware{% else %}Benign{% endif %}</td>
+                        <td>{{ vt }}</td>
+                        <td>{{ p_e|floatformat:4 }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4">No disagreements.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="panel">
+        <h2>Processed APKs per day (last 30 active days)</h2>
+        <canvas id="dailyChart"></canvas>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    postJSON("/api/daily/").then(days => {
+        const agree = days.reduce((s, d) => s + d.agree, 0);
+        const disagree = days.reduce((s, d) => s + d.disagree, 0);
+        new Chart(document.getElementById("agreementChart"), {
+            type: "pie",
+            data: {
+                labels: ["Agrees", "Disagrees"],
+                datasets: [{data: [agree, disagree], backgroundColor: ["#3fb950", "#f85149"]}]
+            }
+        });
+        new Chart(document.getElementById("dailyChart"), {
+            type: "bar",
+            data: {
+                labels: days.map(d => d.day),
+                datasets: [
+                    {label: "Agrees with VirusTotal", data: days.map(d => d.agree), backgroundColor: "#3fb950"},
+                    {label: "Disagrees", data: days.map(d => d.disagree), backgroundColor: "#f85149"}
+                ]
+            },
+            options: {scales: {x: {stacked: true}, y: {stacked: true, beginAtZero: true}}}
+        });
+    }).catch(console.error);
+</script>
+{% endblock %}

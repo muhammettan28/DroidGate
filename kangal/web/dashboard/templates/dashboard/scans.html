@@ -1,0 +1,108 @@
+{% extends "dashboard/base.html" %}
+
+{% block head %}
+<style>
+td.malicious { color: var(--red); }
+td.undetected { color: var(--green); }
+tr.engines { display: none; }
+tr.engines.open { display: table-row; }
+table.av_result td { padding: 5px; }
+button.toggle.open:before { transform: rotate(180deg); }
+button.toggle:before { transition: transform 0.3s; }
+td.sha > div { font-family: monospace; font-size: 0.8rem; }
+form.search { margin-bottom: 12px; }
+.pager { margin-top: 12px; display: flex; gap: 12px; align-items: center; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="inner">
+    <baslik><span>Scans</span><span>{{ total }} APKs</span></baslik>
+    <form class="search" method="get">
+        <input type="text" name="q" value="{{ search }}" placeholder="File name or SHA-256">
+        <button type="submit" class="small">Search</button>
+    </form>
+    <icerik>
+        <table class="base">
+            <thead>
+                <tr>
+                    <th>File</th>
+                    <th>p<sub>v</sub></th>
+                    <th>p<sub>s</sub></th>
+                    <th>p<sub>e</sub></th>
+                    <th>Decision</th>
+                    <th>VT engines</th>
+                    <th>Size (MB)</th>
+                    <th>Time (s)</th>
+                    <th>Date</th>
+                    <th>SHA-256</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for name, sha, p_v, p_s, p_e, label, vt, size, secs, date in rows %}
+                <tr>
+                    <td><div>{{ name }}</div></td>
+                    <td><div>{{ p_v|floatformat:4 }}</div></td>
+                    <td><div>{{ p_s|floatformat:4 }}</div></td>
+                    <td><div>{{ p_e|floatformat:4 }}</div></td>
+                    <td class="{% if label %}malicious{% else %}undetected{% endif %}"><div>{% if label %}Malware{% else %}Benign{% endif %}</div></td>
+                    <td><div>{{ vt }}</div></td>
+                    <td><div>{{ size }}</div></td>
+                    <td><div>{{ secs|floatformat:2 }}</div></td>
+                    <td><div>{{ date|date:"Y-m-d H:i" }}</div></td>
+                    <td class="sha"><div>{{ sha }}</div></td>
+                    <td><button class="toggle square small" b-icon="&#xE136;" data-sha="{{ sha }}"></button></td>
+                </tr>
+                <tr class="engines"><td colspan="11"></td></tr>
+                {% empty %}
+                <tr><td colspan="11">No scans recorded yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="pager">
+            {% if page > 1 %}<a href="?page={{ page|add:'-1' }}&q={{ search|urlencode }}">&larr; Previous</a>{% endif %}
+            <span>Page {{ page }} / {{ pages }}</span>
+            {% if page < pages %}<a href="?page={{ page|add:'1' }}&q={{ search|urlencode }}">Next &rarr;</a>{% endif %}
+        </div>
+    </icerik>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function cell(text, cls) {
+        const td = document.createElement("td");
+        const div = document.createElement("div");
+        div.textContent = text;
+        td.appendChild(div);
+        if (cls) td.classList.add(cls);
+        return td;
+    }
+
+    document.querySelectorAll("button.toggle").forEach(button => {
+        button.addEventListener("click", () => {
+            const detail = button.closest("tr").nextElementSibling;
+            const target = detail.querySelector("td");
+            button.classList.toggle("open");
+            detail.classList.toggle("open");
+            if (!detail.classList.contains("open") || target.childElementCount) return;
+
+            postJSON("/api/engines/", {sha_value: button.dataset.sha}).then(rows => {
+                const table = document.createElement("table");
+                table.className = "av_result";
+                const body = table.appendChild(document.createElement("tbody"));
+                for (let i = 0; i < rows.length; i += 2) {
+                    const tr = body.appendChild(document.createElement("tr"));
+                    rows.slice(i, i + 2).forEach(([engine, verdict]) => {
+                        tr.appendChild(cell(engine));
+                        tr.appendChild(cell(verdict, verdict === "malicious" ? "malicious"
+                            : verdict === "undetected" ? "undetected" : null));
+                    });
+                }
+                target.appendChild(table);
+            }).catch(console.error);
+        });
+    });
+</script>
+{% endblock %}

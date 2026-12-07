@@ -1,0 +1,116 @@
+{% extends "dashboard/base.html" %}
+
+{% block head %}
+<style>
+widgets > widget.detection > desc > span {
+    display: flex;
+    flex-direction: column;
+    padding: 0 16px;
+    box-sizing: border-box;
+    margin-right: 1%;
+    width: 32.333%;
+    float: left;
+    line-height: 1;
+    margin-bottom: 2%;
+    font-size: 2rem;
+}
+widgets > widget.detection > desc > span:after {
+    font-size: 1rem;
+    font-weight: bold;
+    margin-top: 4px;
+}
+widgets > widget.detection > desc > span:first-child:after {
+    content: 'Scan';
+}
+widgets > widget.detection > desc > span:nth-child(2):after {
+    content: 'Malware';
+}
+widgets > widget.detection > desc > span:nth-child(3):after {
+    content: 'Benign';
+}
+widgets > widget.detection > desc > span:not(:last-child) {
+    border-right: 1px solid var(--bg2);
+}
+widgets > widget.detection > desc > span:first-child {
+    padding-left: 0;
+    width: calc(32.333% - 16px);
+}
+widgets > widget.detection > desc > span:empty::before {
+    content: '0';
+}
+list > ls > span > span {
+    margin-right: 2ch;
+}
+list > ls > span.malware:before {
+    content: '\E5F4' !important;
+    color: var(--red) !important;
+}
+list > ls > span > span:nth-child(2) {
+    font-weight: lighter;
+}
+list > ls > span:not(:empty):before {
+    content: '\E182';
+    font-family: var(--fonticon);
+    margin-right: 1ch;
+    padding: 4px;
+    border-radius: var(--half-radius);
+    color: var(--green);
+    font-size: 1.3rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="inner mainpage">
+    <baslik><span>DroidGate</span><span>server-side Android malware pre-filter</span></baslik>
+
+    <widgets>
+        <widget class="detection">
+            <icon><i class="ph ph-check-circle"></i></icon>
+            <desc><span></span><span></span><span></span></desc>
+            <title>Processed APKs</title>
+        </widget>
+        <widget class="accuracy">
+            <icon><i class="ph ph-chart-line"></i></icon>
+            <desc>-</desc>
+            <title>Agreement with VirusTotal</title>
+        </widget>
+        <widget>
+            <icon><i class="ph ph-git-merge"></i></icon>
+            <desc>p<sub>e</sub> = 0.5 p<sub>s</sub> + 0.5 p<sub>v</sub></desc>
+            <title>Fusion rule (malware if p<sub>e</sub> &ge; 0.5)</title>
+        </widget>
+    </widgets>
+
+    <list>
+        <span>Latest decisions</span>
+        <ls>{% for i in "0123456789" %}<span></span>{% endfor %}</ls>
+    </list>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    postJSON("/api/summary/").then(d => {
+        const spans = document.querySelectorAll("widget.detection desc > span");
+        spans[0].textContent = d.total;
+        spans[1].textContent = d.malware;
+        spans[2].textContent = d.benign;
+        document.querySelector("widget.accuracy desc").textContent =
+            d.agreement === null ? "-" : `${d.agreement} %`;
+        document.querySelector("widget.accuracy title").textContent =
+            `Agreement with VirusTotal (VT \u2265 ${d.vt_threshold})`;
+    }).catch(console.error);
+
+    postJSON("/api/latest/").then(rows => {
+        const items = document.querySelectorAll("div.mainpage list ls > span");
+        rows.forEach((row, i) => {
+            if (i >= items.length) return;
+            const [name, isMalware, date] = row;
+            items[i].innerHTML = `<span>${date.replace("T", " ").substring(0, 16)}</span>` +
+                `<span>${name} classified as ${isMalware ? "malware" : "benign"}</span>`;
+            if (isMalware) items[i].classList.add("malware");
+        });
+    }).catch(console.error);
+</script>
+{% endblock %}

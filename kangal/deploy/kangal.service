@@ -1,0 +1,16 @@
+# systemd unit for the DroidGate service.
+# Adjust the paths and user, copy to /etc/systemd/system/kangal.service, then:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now kangal.service
+[Unit]
+Description=DroidGate Android malware pre-filtering service
+After=network-online.target postgresql.service
+
+[Service]
+User=kangal
+WorkingDirectory=/opt/droidgate/kangal
+ExecStart=/opt/droidgate/venv/bin/python kangal.py run
+Restart=always
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

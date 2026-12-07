@@ -1,0 +1,53 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DroidGate</title>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="icon" type="image/x-icon" href="{% static 'icons/favicon.ico' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@200..900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'styles/thema.css' %}">
+    {% block head %}{% endblock %}
+</head>
+
+<body>
+    <side-bar>
+        <ul>
+            <li><img src="{% static 'icons/icon-beyaz.png' %}" alt="DroidGate"/></li>
+        </ul>
+        <ul>
+            <li><a href="{% url 'index' %}"><span><i class="ph ph-squares-four"></i></span><span>Overview</span></a></li>
+            <li><a href="{% url 'scans' %}"><span><i class="ph ph-shield-check"></i></span><span>Scans</span></a></li>
+            <li><a href="{% url 'report' %}"><span><i class="ph ph-chart-pie-slice"></i></span><span>Report</span></a></li>
+        </ul>
+        <ul>
+            <li><a href="{% url 'service' %}"><span><i class="ph ph-gear"></i></span><span></span></a></li>
+        </ul>
+    </side-bar>
+    <div id="content">
+        <div id="container">
+            <div class="layout">
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+</body>
+<script src="{% static 'js/classes.js' %}"></script>
+<script>
+    function postJSON(url, body = {}) {
+        return fetch(url, {
+            method: "POST",
+            headers: {"Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token }}"},
+            body: JSON.stringify(body)
+        }).then(r => {
+            if (!r.ok) throw new Error(url + " returned " + r.status);
+            return r.json();
+        });
+    }
+</script>
+{% block scripts %}{% endblock %}
+
+</html>

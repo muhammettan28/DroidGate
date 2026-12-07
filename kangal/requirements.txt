@@ -1,0 +1,8 @@
+# DroidGate service and dashboard (tested with Python 3.12)
+tensorflow>=2.18      # tested with 2.21; loads both the .h5 and the .keras model
+numpy>=1.26
+pillow>=10.0
+requests>=2.31
+python-dotenv>=1.0
+psycopg[binary]>=3.1
+django>=5.1           # tested with 6.1
